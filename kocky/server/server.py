@@ -235,9 +235,24 @@ async def main():
         ssl_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         cert_file = pathlib.Path(__file__).with_name('cert.pem')
         ssl_context.load_cert_chain(cert_file)
+        asyncio.create_task(watch_cert(ssl_context, cert_file))
     async with websockets.serve(handler, ip, port, ssl=ssl_context):
         log(f'listening on {ip} on port {port}')
         await asyncio.Future()
+
+async def watch_cert(ssl_context, cert_file):
+    # reload renewed cert without a server restart (new connections pick it up)
+    mtime = cert_file.stat().st_mtime
+    while True:
+        await asyncio.sleep(3600)
+        try:
+            new_mtime = cert_file.stat().st_mtime
+            if new_mtime != mtime:
+                ssl_context.load_cert_chain(cert_file)
+                mtime = new_mtime
+                log('reloaded cert.pem')
+        except Exception as e:
+            log(f'cert reload failed: {e}')
 
 def load_wp():
     log(f'loading win probabilities ..')
