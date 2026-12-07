@@ -16,11 +16,11 @@
 
 <!-- <script src="../snow.js"></script> -->
 
-<div id="versionDiv" style="position: fixed; top: 1vmin; right: 1vmin; font: 2vmin monospace;">v1.9.1</div>
+<div id="versionDiv" style="position: fixed; top: 1vmin; right: 1vmin; font: 2vmin monospace;">v1.10.0</div>
 
 <div id="menuDiv">
   <button onclick="location.reload()">⟳</button>
-  <button></button>
+  <button id="matchMenuButton" onclick="matchMenuClick()"></button>
   <select id="seasonSelect" onchange="displayGraph(this.value)">
     <option value="2021+" selected>2021+</option>
     <option value="2026">2025/<wbr>26</option>
@@ -95,9 +95,22 @@
   </div>
 </div>
 
+<div id="matchDiv" style="display: none;">
+  <div id="matchHeader">
+    <button onclick="closeMatch()">✕</button>
+    <input id="matchDate" type="date" onchange="setMatchDate(this.value)">
+    <span id="matchTitle"></span>
+  </div>
+  <div id="matchContent"></div>
+</div>
+
 <div id="popupContainer" style="display: none;">
   <div id="changelogDiv" style="display: none;" onclick="toggleMaximized(this, event);" class="log">
     <h1 onclick="this.parentElement.style.display='none'; document.getElementById('debuglogDiv').style.display='block';">changelog</h1>
+    <h4>v1.10.0 [2026-12-07]</h4>
+    <ul>
+      <li>added support for recording match data</li>
+    </ul>
     <h4>v1.9.1 [2026-05-20]</h4>
     <ul>
       <li>fixed even substitutes/sprinters constraints in optimal team generation</li>

@@ -193,3 +193,107 @@ input[type=radio] {
   border: 3px solid grey;
   margin: 20px;
 }
+#matchDiv {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  box-sizing: border-box;
+  padding: 2vmin;
+  overflow-y: auto;
+  background-color: lightgrey;
+  font: 4vmin monospace;
+}
+#matchDiv button, #matchDiv select, #matchDiv input {
+  font: inherit;
+  padding: 1.5vmin 2.5vmin;
+}
+#matchHeader {
+  display: flex;
+  align-items: center;
+  gap: 3vmin;
+  margin-bottom: 2vmin;
+}
+#matchTitle {
+  font-weight: bold;
+}
+#savedMatches {
+  list-style-type: none;
+  margin-bottom: 2vmin;
+  background-color: #eeeeee;
+}
+#savedMatches li {
+  padding: 1.5vmin;
+}
+#matchTeams {
+  display: flex;
+  gap: 2vmin;
+}
+.teamCard {
+  flex: 1;
+  min-width: 0;
+  padding: 2vmin;
+}
+.teamCard.white {
+  background-color: white;
+  color: black;
+}
+.teamCard.black {
+  background-color: #222222;
+  color: white;
+}
+.teamCard ul {
+  list-style-type: none;
+  margin: 2vmin 0;
+}
+.teamCard li {
+  padding: 1.2vmin 1vmin;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.teamCard .sideButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1vmin;
+  margin-top: 1.5vmin;
+}
+.teamCard .scoreGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1vmin;
+}
+@media (orientation: landscape) {
+  .teamCard .scoreGrid {grid-template-columns: repeat(8, 1fr);}
+}
+#matchDiv .teamCard button {
+  padding: 2.5vmin 0;
+  border: 1px solid grey;
+  background-color: #dddddd;
+  color: black;
+}
+#matchDiv .teamCard .scoreGrid button {
+  font-weight: bold;
+}
+#matchDiv .teamCard.black button {
+  background-color: #555555;
+  color: white;
+}
+#matchDiv .teamCard button.selected, .teamCard li.selected {
+  background-color: #ffdd33;
+  color: black;
+}
+#replaceDiv {
+  margin-top: 2vmin;
+}
+#matchDiv button.wide {
+  width: 100%;
+  margin-top: 2vmin;
+  padding: 3vmin;
+  font-weight: bold;
+}
+#matchStatus {
+  margin-top: 2vmin;
+}

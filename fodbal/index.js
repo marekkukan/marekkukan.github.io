@@ -210,6 +210,7 @@ function showOptimalTeams() {
   plotOptimalTeams(team1, team2);
   team1.sort((a, b) => b.p2 - a.p2);
   team2.sort((a, b) => b.p2 - a.p2);
+  g['currentTeams'] = [team1, team2];
   document.getElementById("teamsTable").innerHTML = `
     <tr><th style="width: 50%;">bieli</th><th style="width: 50%;">cierni</th></tr>
     <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
@@ -399,6 +400,8 @@ window.addEventListener('load', (e) => {
     setPlotOptionStyle(document.getElementById('autoRange'));
   });
   displayGraph('2021+');
+  showMatchFeatures();
+  flushMatchQueue();
 });
 
 
@@ -409,4 +412,303 @@ function toggleMaximized(element, event) {
     if (element.id == 'changelogDiv') document.getElementById('debuglogDiv').classList.toggle('maximized');
     if (element.id == 'debuglogDiv') document.getElementById('changelogDiv').classList.toggle('maximized');
   }
+}
+
+
+// ---------- zapisovanie zapasov (harok ZAPASY, zapisuje sa cez Apps Script, vid zapasy.gs) ----------
+
+const MATCHES_WRITE_URL = 'https://script.google.com/macros/s/AKfycbxvaC_zXefG8Tdh1Ebzsqfy0CI7EyEO8aWKpthPduRsdkMHtMW0RGlZVfStFWhIPtjX/exec'; // adresa web appky z Apps Scriptu (Deploy > Web app)
+const MAX_GOALS = 15;
+const SIDES = ['plachty', 'rebriny'];
+const TEAMS = ['white', 'black'];
+
+// rozpracovany vecer: {date, no, white, black, whiteSide, goals, selected, done, saved}
+var gMatch = JSON.parse(localStorage.getItem('match') || 'null');
+// zapasy, ktore este nie su zapisane v tabulke
+var gMatchQueue = JSON.parse(localStorage.getItem('matchQueue') || '[]');
+var gMatchStatus = '';
+var gMatchSending = false;
+var gUnlockTaps = [];
+
+var otherSide = side => side == SIDES[0] ? SIDES[1] : SIDES[0];
+var sameMatch = (a, b) => a.datum == b.datum && a.zapas == b.zapas;
+
+function today() {
+  var d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function storeMatch() {
+  localStorage.setItem('match', JSON.stringify(gMatch));
+  localStorage.setItem('matchQueue', JSON.stringify(gMatchQueue));
+}
+
+// zobere rozdelenie, ktore je prave vypisane; ak sa dnes uz nejaky zapas ulozil, pokracuje sa v rozpracovanom vecere
+// (aj po reloade appky, ked uz ziadne rozdelenie vypisane nie je)
+function startMatch() {
+  var teamsShown = document.getElementById('teamsDiv').style.display == 'block' && g.currentTeams;
+  var tonight = gMatch && gMatch.date == today();
+  if (tonight && (gMatch.saved.length > 0 || !teamsShown)) return openMatch();
+  if (!teamsShown) return alert('najprv vytvor timy');
+  var [white, black] = g.currentTeams.map(team => team.map(x => x.name));
+  gMatch = {date: today(), saved: [], white: white, black: black};
+  nextMatch();
+  storeMatch();
+  openMatch();
+}
+
+// predvyplni dalsi zapas: v prvom su bieli na rebrinach, potom rovnake timy a vymenene strany
+function nextMatch() {
+  var last = gMatch.saved[gMatch.saved.length - 1];
+  gMatch.no = last ? last.zapas + 1 : 1;
+  gMatch.whiteSide = last ? otherSide(last.bieli_strana) : 'rebriny';
+  gMatch.goals = [null, null];
+  gMatch.selected = null;
+  gMatch.done = gMatch.no > 2;
+}
+
+var matchesUnlocked = () => !!localStorage.getItem('matchKey');
+
+function showMatchFeatures() {
+  var unlocked = matchesUnlocked();
+  document.getElementById('matchMenuButton').innerHTML = unlocked ? 'zapis<br>zapasy' : '';
+}
+
+function matchMenuClick() {
+  if (matchesUnlocked()) return startMatch();
+  var now = Date.now();
+  gUnlockTaps = gUnlockTaps.filter(t => now - t < 1500).concat([now]);
+  if (gUnlockTaps.length < 3) return;
+  gUnlockTaps = [];
+  unlockMatches();
+}
+
+// overi heslo na serveri (poziadavka bez zapasu nic nezapise) a az potom ho ulozi
+async function unlockMatches() {
+  var key = prompt('heslo:');
+  if (!key) return;
+  var result;
+  try {
+    result = await postToSheet({key: key});
+  } catch (e) {
+    return alert('nepodarilo sa overit heslo, skus znova');
+  }
+  if (result.error == 'bad key') return alert('zle heslo');
+  localStorage.setItem('matchKey', key);
+  debug('zapasy: odomknute');
+  showMatchFeatures();
+  flushMatchQueue();
+}
+
+async function postToSheet(data) {
+  var response = await fetch(MATCHES_WRITE_URL, {method: 'POST', body: JSON.stringify(data)});
+  return await response.json();
+}
+
+function openMatch() {
+  renderMatch();
+  document.getElementById('matchDiv').style.display = 'block';
+}
+
+function closeMatch() {
+  document.getElementById('matchDiv').style.display = 'none';
+}
+
+function updateMatch(change) {
+  change();
+  storeMatch();
+  renderMatch();
+}
+
+function setMatchDate(date) {
+  if (!gMatch || !date || date == gMatch.date) return;
+  updateMatch(() => {
+    gMatch.date = date;
+    gMatch.saved = [];
+    nextMatch();
+  });
+}
+
+function setSide(t, side) {
+  updateMatch(() => gMatch.whiteSide = t == 0 ? side : otherSide(side));
+}
+
+function setGoals(t, n) {
+  updateMatch(() => gMatch.goals[t] = n);
+}
+
+// tuknutie na hraca ho oznaci, tuknutie na hraca z druheho timu ich vymeni
+function tapPlayer(t, i) {
+  updateMatch(() => {
+    var s = gMatch.selected;
+    if (!s || s.t == t) {
+      gMatch.selected = s && s.i == i ? null : {t: t, i: i};
+    } else {
+      var a = gMatch[TEAMS[s.t]], b = gMatch[TEAMS[t]];
+      [a[s.i], b[i]] = [b[i], a[s.i]];
+      gMatch.selected = null;
+    }
+  });
+}
+
+function benchPlayers() {
+  if (typeof gPlayers === 'undefined') return [];
+  return gPlayers.map(x => x.name).filter(x => !gMatch.white.includes(x) && !gMatch.black.includes(x));
+}
+
+function replacePlayer(benchIndex) {
+  var name = benchPlayers()[benchIndex];
+  if (name === undefined || !gMatch.selected) return;
+  updateMatch(() => {
+    gMatch[TEAMS[gMatch.selected.t]][gMatch.selected.i] = name;
+    gMatch.selected = null;
+  });
+}
+
+function editMatch(i) {
+  updateMatch(() => {
+    var m = gMatch.saved[i];
+    gMatch.no = m.zapas;
+    gMatch.white = [...m.bieli];
+    gMatch.black = [...m.cierni];
+    gMatch.whiteSide = m.bieli_strana;
+    gMatch.goals = [m.goly_bieli, m.goly_cierni];
+    gMatch.selected = null;
+    gMatch.done = false;
+  });
+}
+
+function addMatch() {
+  updateMatch(() => gMatch.done = false);
+}
+
+function isMatchComplete() {
+  return gMatch.whiteSide !== null && gMatch.goals[0] !== null && gMatch.goals[1] !== null;
+}
+
+function saveMatch() {
+  if (!isMatchComplete()) return;
+  var m = {
+    datum: gMatch.date,
+    zapas: gMatch.no,
+    bieli_strana: gMatch.whiteSide,
+    goly_bieli: gMatch.goals[0],
+    goly_cierni: gMatch.goals[1],
+    bieli: [...gMatch.white],
+    cierni: [...gMatch.black],
+  };
+  updateMatch(() => {
+    gMatch.saved = gMatch.saved.filter(x => x.zapas != m.zapas).concat([m]).sort((a, b) => a.zapas - b.zapas);
+    gMatchQueue = gMatchQueue.filter(x => !sameMatch(x, m)).concat([m]);
+    // po oprave starsieho zapasu pokracuj so zostavami z posledneho
+    var last = gMatch.saved[gMatch.saved.length - 1];
+    gMatch.white = [...last.bieli];
+    gMatch.black = [...last.cierni];
+    nextMatch();
+  });
+  flushMatchQueue();
+}
+
+function setMatchStatus(s) {
+  debug(`zapasy: ${s}`);
+  gMatchStatus = s;
+  renderMatch();
+}
+
+// posle nezapisane zapasy do tabulky; co sa nepodari, ostava v gMatchQueue na neskor
+async function flushMatchQueue() {
+  if (gMatchSending || gMatchQueue.length == 0 || !matchesUnlocked()) return;
+  gMatchSending = true;
+  setMatchStatus('odosielam...');
+  var status = '';
+  while (gMatchQueue.length > 0) {
+    var m = gMatchQueue[0];
+    var result;
+    try {
+      result = await postToSheet({key: localStorage.getItem('matchKey'), ...m});
+    } catch (e) {
+      status = 'nepodarilo sa odoslat, skusim znova neskor';
+      break;
+    }
+    if (result.ok) {
+      gMatchQueue = gMatchQueue.filter(x => x !== m);
+      storeMatch();
+    } else if (result.error == 'bad key') {
+      // heslo sa medzicasom zmenilo: zapisovanie sa zamkne, neodoslane zapasy ostanu v telefone
+      localStorage.removeItem('matchKey');
+      showMatchFeatures();
+      status = 'heslo uz neplati, zadaj nove';
+      break;
+    } else {
+      status = `chyba: ${result.error}`;
+      break;
+    }
+  }
+  gMatchSending = false;
+  setMatchStatus(status);
+}
+
+window.addEventListener('online', flushMatchQueue);
+
+function teamCardHtml(t) {
+  var side = gMatch.whiteSide === null ? null : (t == 0 ? gMatch.whiteSide : otherSide(gMatch.whiteSide));
+  var s = gMatch.selected;
+  return `
+    <div class="teamCard ${TEAMS[t]}">
+      <h3>${t == 0 ? 'bieli' : 'cierni'}</h3>
+      <div class="sideButtons">
+        ${SIDES.map(x => `<button class="${x == side ? 'selected' : ''}" onclick="setSide(${t}, '${x}')">${x}</button>`).join('')}
+      </div>
+      <ul>
+        ${gMatch[TEAMS[t]].map((name, i) => `<li class="${s && s.t == t && s.i == i ? 'selected' : ''}" onclick="tapPlayer(${t}, ${i})">${name}</li>`).join('')}
+      </ul>
+      <div class="scoreGrid">
+        ${[...Array(MAX_GOALS + 1).keys()].map(n => `<button class="${gMatch.goals[t] === n ? 'selected' : ''}" onclick="setGoals(${t}, ${n})">${n}</button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderMatch() {
+  var content = document.getElementById('matchContent');
+  var dateInput = document.getElementById('matchDate');
+  var title = document.getElementById('matchTitle');
+  if (!gMatch) {
+    dateInput.style.visibility = 'hidden';
+    title.innerText = '';
+    content.innerHTML = '<p>najprv vytvor timy</p>';
+    return;
+  }
+  dateInput.style.visibility = 'visible';
+  dateInput.value = gMatch.date;
+  title.innerText = gMatch.done ? '' : `zapas ${gMatch.no}`;
+  var html = '';
+  if (gMatch.saved.length > 0) {
+    html += `<ul id="savedMatches">${gMatch.saved.map((m, i) => `
+      <li onclick="editMatch(${i})">
+        ${gMatchQueue.some(x => sameMatch(x, m)) ? '⏳' : '✓'}
+        zapas ${m.zapas}: bieli ${m.goly_bieli}:${m.goly_cierni} cierni (bieli ${m.bieli_strana})
+      </li>`).join('')}</ul>`;
+  }
+  if (gMatch.done) {
+    html += `<button class="wide" onclick="addMatch()">+ zapas ${gMatch.no}</button>`;
+  } else {
+    html += `<div id="matchTeams">${teamCardHtml(0)}${teamCardHtml(1)}</div>`;
+    if (gMatch.selected) {
+      var name = gMatch[TEAMS[gMatch.selected.t]][gMatch.selected.i];
+      html += `
+        <div id="replaceDiv">
+          ${name}: tukni na hraca z druheho timu (vymena), alebo nahrad za
+          <select onchange="replacePlayer(this.value)">
+            <option value="">...</option>
+            ${benchPlayers().map((x, i) => `<option value="${i}">${x}</option>`).join('')}
+          </select>
+        </div>`;
+    }
+    var overwrite = gMatch.saved.some(x => x.zapas == gMatch.no);
+    html += `<button class="wide" onclick="saveMatch()" ${isMatchComplete() ? '' : 'disabled'}>${overwrite ? 'prepisat' : 'ulozit'} zapas ${gMatch.no}</button>`;
+  }
+  if (gMatchStatus || gMatchQueue.length > 0) {
+    html += `<p id="matchStatus" onclick="flushMatchQueue()">${gMatchStatus}${gMatchQueue.length > 0 && !gMatchSending ? ` (neodoslane: ${gMatchQueue.length}${matchesUnlocked() ? ', tukni pre odoslanie' : ''})` : ''}</p>`;
+  }
+  content.innerHTML = html;
 }
