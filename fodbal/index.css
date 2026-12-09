@@ -47,6 +47,25 @@ div#menuDiv button:active {
 div#menuDiv button.active {
   background-color: #bbbbbb;
 }
+#langButton {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#langButton > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5vmin;
+}
+#langButton > span:not(.active) {
+  display: none;
+}
+#langButton img {
+  height: 3.5vmin;
+  width: 5.25vmin;
+  box-shadow: 0 0 0.3vmin rgba(0, 0, 0, 0.5);
+}
 #popupContainer {
   position: fixed;
   top: 0;

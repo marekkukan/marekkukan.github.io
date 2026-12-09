@@ -1,6 +1,125 @@
 const NUMBER_OF_GAMES_TO_QUALIFY = 6;
 g = {}
 
+// ---------- preklady (sk/en) ----------
+
+const STRINGS = {
+  sk: {
+    selectPlayers: 'vyber hracov:',
+    filterAll: 'vsetkych',
+    filterQualified: `co maju ${NUMBER_OF_GAMES_TO_QUALIFY}+ zapasov`,
+    filterRegulars: 'stalych',
+    filterSubstitutes: 'nahradnikov',
+    filterSprinters: 'behacov',
+    filterThisWeek: 'co pridu tento tyzden',
+    playersList: 'zoznam hracov: (vybratych:',
+    criterion: 'kriterium:',
+    matchPoints: 'zapasove body',
+    canadianPoints: 'kanadske body',
+    both: 'oboje',
+    weights: 'vahy:',
+    weightsLinear: 'linearne',
+    weightsLog: 'logaritmicke',
+    weightsNone: 'ziadne',
+    evenSubstitutes: 'podel rovnomerne nahradnikov',
+    evenSprinters: 'podel rovnomerne behacov',
+    createTeams: 'vytvor optimalne timy',
+    axisX: 'priemerne zapasove body',
+    axisY: 'priemerne kanadske body',
+    white: 'bieli',
+    black: 'cierni',
+    teamAverage: 'priemer timu (zapasove, kanadske body)',
+    recordMatches: 'zapis<br>zapasy',
+    createTeamsFirst: 'najprv vytvor timy',
+    password: 'heslo:',
+    passwordCheckFailed: 'nepodarilo sa overit heslo, skus znova',
+    wrongPassword: 'zle heslo',
+    sending: 'odosielam...',
+    sendFailed: 'nepodarilo sa odoslat, skusim znova neskor',
+    passwordExpired: 'heslo uz neplati, zadaj nove',
+    error: e => `chyba: ${e}`,
+    plachty: 'plachty',
+    rebriny: 'rebriny',
+    match: n => `zapas ${n}`,
+    savedMatch: (m, side) => `zapas ${m.zapas}: bieli ${m.goly_bieli}:${m.goly_cierni} cierni (bieli ${side})`,
+    replaceHint: name => `${name}: tukni na hraca z druheho timu (vymena), alebo nahrad za`,
+    saveMatch: n => `ulozit zapas ${n}`,
+    overwriteMatch: n => `prepisat zapas ${n}`,
+    unsent: n => `neodoslane: ${n}`,
+    tapToSend: 'tukni pre odoslanie',
+  },
+  en: {
+    selectPlayers: 'select players:',
+    filterAll: 'all',
+    filterQualified: `with ${NUMBER_OF_GAMES_TO_QUALIFY}+ games`,
+    filterRegulars: 'regulars',
+    filterSubstitutes: 'substitutes',
+    filterSprinters: 'sprinters',
+    filterThisWeek: 'coming this week',
+    playersList: 'players: (selected:',
+    criterion: 'criterion:',
+    matchPoints: 'match points',
+    canadianPoints: 'goals + assists',
+    both: 'both',
+    weights: 'weights:',
+    weightsLinear: 'linear',
+    weightsLog: 'logarithmic',
+    weightsNone: 'none',
+    evenSubstitutes: 'split substitutes evenly',
+    evenSprinters: 'split sprinters evenly',
+    createTeams: 'create optimal teams',
+    axisX: 'average match points',
+    axisY: 'average goals + assists',
+    white: 'white',
+    black: 'black',
+    teamAverage: 'team average (match points, goals + assists)',
+    recordMatches: 'record<br>matches',
+    createTeamsFirst: 'create the teams first',
+    password: 'password:',
+    passwordCheckFailed: 'could not verify the password, try again',
+    wrongPassword: 'wrong password',
+    sending: 'sending...',
+    sendFailed: 'sending failed, will retry later',
+    passwordExpired: 'the password is no longer valid, enter a new one',
+    error: e => `error: ${e}`,
+    plachty: 'curtains',
+    rebriny: 'wall bars',
+    match: n => `match ${n}`,
+    savedMatch: (m, side) => `match ${m.zapas}: white ${m.goly_bieli}:${m.goly_cierni} black (white on ${side})`,
+    replaceHint: name => `${name}: tap a player from the other team (swap), or replace with`,
+    saveMatch: n => `save match ${n}`,
+    overwriteMatch: n => `overwrite match ${n}`,
+    unsent: n => `unsent: ${n}`,
+    tapToSend: 'tap to send',
+  },
+};
+
+var gLang = STRINGS[localStorage.getItem('lang')] ? localStorage.getItem('lang') : 'sk';
+
+function t(key, ...args) {
+  var s = STRINGS[gLang][key];
+  return typeof s === 'function' ? s(...args) : s;
+}
+
+function toggleLang() {
+  gLang = gLang == 'sk' ? 'en' : 'sk';
+  localStorage.setItem('lang', gLang);
+  debug(`lang: ${gLang}`);
+  applyLang();
+}
+
+// prepise vsetky texty na stranke do aktualneho jazyka
+function applyLang() {
+  document.documentElement.lang = gLang;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('#langButton [data-lang]')) el.classList.toggle('active', el.dataset.lang == gLang);
+  var plot = document.getElementById('myPlot2');
+  if (plot.layout) Plotly.relayout(plot, {'xaxis.title': t('axisX'), 'yaxis.title': t('axisY')});
+  if (g.currentTeams) renderTeamsTable();
+  showMatchFeatures();
+  renderMatch();
+}
+
 function initCheckbox(name, defaultValue) {
   g[name] = defaultValue;
   var storedValue = localStorage.getItem(name);
@@ -212,17 +331,24 @@ function showOptimalTeams() {
   team1.sort((a, b) => b.p2 - a.p2);
   team2.sort((a, b) => b.p2 - a.p2);
   g['currentTeams'] = [team1, team2];
+  g['currentScore'] = score;
+  renderTeamsTable();
+  document.getElementById('teamsDiv').style.display = 'block';
+}
+
+function renderTeamsTable() {
+  var [team1, team2] = g['currentTeams'];
+  var score = g['currentScore'];
   document.getElementById("teamsTable").innerHTML = `
-    <tr><th style="width: 50%;">bieli</th><th style="width: 50%;">cierni</th></tr>
+    <tr><th style="width: 50%;">${t('white')}</th><th style="width: 50%;">${t('black')}</th></tr>
     <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
     ${[...Array(5).keys()].map(i => `<tr><td>${team1[i].name}</td><td>${team2[i].name}</td></tr>`).join('')}
     <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
-    <tr><td colspan="2">priemer timu (zapasove, kanadske body)</td></tr>
+    <tr><td colspan="2">${t('teamAverage')}</td></tr>
     <tr><td>(${p1sum(team1).toFixed(2)}, ${p2sum(team1).toFixed(2)})</td><td>(${p1sum(team2).toFixed(2)}, ${p2sum(team2).toFixed(2)})</td></tr>
     <tr><td>&nbsp;</td><td>&nbsp;</td></tr>
     <tr><td>${score.toFixed(1)}</td><td style="text-align: right;">${g['resultsIndex'] + 1}/${g['results'].length}</td></tr>
   `
-  document.getElementById('teamsDiv').style.display = 'block';
 }
 
 function showNextResult() {
@@ -288,8 +414,8 @@ function renderPlot() {
 
 function generateLayout(autorange) {
   return {
-    xaxis: {autorange: autorange, range: [0, 2], title: "priemerne zapasove body"},
-    yaxis: {autorange: autorange, range: [0, 4], title: "priemerne kanadske body"},
+    xaxis: {autorange: autorange, range: [0, 2], title: t('axisX')},
+    yaxis: {autorange: autorange, range: [0, 4], title: t('axisY')},
     font: {size: 20},
     paper_bgcolor: "lightgrey",
     plot_bgcolor: "lightgrey",
@@ -382,6 +508,7 @@ window.addEventListener('load', (e) => {
   debug(`window: ${window.innerWidth}x${window.innerHeight}`);
   debug(`localStorage available: ${storageAvailable('localStorage')}`);
   debug(`sessionStorage available: ${storageAvailable('sessionStorage')}`);
+  applyLang();
   initCheckbox('evenSubstitutes', true);
   initCheckbox('evenSprinters', true);
   initRadio('priority', 'priority3');
@@ -427,7 +554,7 @@ const TEAMS = ['white', 'black'];
 var gMatch = JSON.parse(localStorage.getItem('match') || 'null');
 // zapasy, ktore este nie su zapisane v tabulke
 var gMatchQueue = JSON.parse(localStorage.getItem('matchQueue') || '[]');
-var gMatchStatus = '';
+var gMatchStatus = null;
 var gMatchSending = false;
 var gUnlockTaps = [];
 
@@ -450,7 +577,7 @@ function startMatch() {
   var teamsShown = document.getElementById('teamsDiv').style.display == 'block' && g.currentTeams;
   var tonight = gMatch && gMatch.date == today();
   if (tonight && (gMatch.saved.length > 0 || !teamsShown)) return openMatch();
-  if (!teamsShown) return alert('najprv vytvor timy');
+  if (!teamsShown) return alert(t('createTeamsFirst'));
   var [white, black] = g.currentTeams.map(team => team.map(x => x.name));
   gMatch = {date: today(), saved: [], white: white, black: black};
   nextMatch();
@@ -472,7 +599,7 @@ var matchesUnlocked = () => !!localStorage.getItem('matchKey');
 
 function showMatchFeatures() {
   var unlocked = matchesUnlocked();
-  document.getElementById('matchMenuButton').innerHTML = unlocked ? 'zapis<br>zapasy' : '';
+  document.getElementById('matchMenuButton').innerHTML = unlocked ? t('recordMatches') : '';
 }
 
 function matchMenuClick() {
@@ -486,15 +613,15 @@ function matchMenuClick() {
 
 // overi heslo na serveri (poziadavka bez zapasu nic nezapise) a az potom ho ulozi
 async function unlockMatches() {
-  var key = prompt('heslo:');
+  var key = prompt(t('password'));
   if (!key) return;
   var result;
   try {
     result = await postToSheet({key: key});
   } catch (e) {
-    return alert('nepodarilo sa overit heslo, skus znova');
+    return alert(t('passwordCheckFailed'));
   }
-  if (result.error == 'bad key') return alert('zle heslo');
+  if (result.error == 'bad key') return alert(t('wrongPassword'));
   localStorage.setItem('matchKey', key);
   debug('zapasy: odomknute');
   showMatchFeatures();
@@ -610,25 +737,28 @@ function saveMatch() {
   flushMatchQueue();
 }
 
-function setMatchStatus(s) {
-  debug(`zapasy: ${s}`);
-  gMatchStatus = s;
+// status je kluc do STRINGS (+ argument), aby sa dal po prepnuti jazyka vypisat znova
+function setMatchStatus(key, arg) {
+  gMatchStatus = key ? [key, arg] : null;
+  debug(`zapasy: ${matchStatusText()}`);
   renderMatch();
 }
+
+var matchStatusText = () => gMatchStatus ? t(...gMatchStatus) : '';
 
 // posle nezapisane zapasy do tabulky; co sa nepodari, ostava v gMatchQueue na neskor
 async function flushMatchQueue() {
   if (gMatchSending || gMatchQueue.length == 0 || !matchesUnlocked()) return;
   gMatchSending = true;
-  setMatchStatus('odosielam...');
-  var status = '';
+  setMatchStatus('sending');
+  var status = null, statusArg;
   while (gMatchQueue.length > 0) {
     var m = gMatchQueue[0];
     var result;
     try {
       result = await postToSheet({key: localStorage.getItem('matchKey'), ...m});
     } catch (e) {
-      status = 'nepodarilo sa odoslat, skusim znova neskor';
+      status = 'sendFailed';
       break;
     }
     if (result.ok) {
@@ -638,33 +768,34 @@ async function flushMatchQueue() {
       // heslo sa medzicasom zmenilo: zapisovanie sa zamkne, neodoslane zapasy ostanu v telefone
       localStorage.removeItem('matchKey');
       showMatchFeatures();
-      status = 'heslo uz neplati, zadaj nove';
+      status = 'passwordExpired';
       break;
     } else {
-      status = `chyba: ${result.error}`;
+      status = 'error';
+      statusArg = result.error;
       break;
     }
   }
   gMatchSending = false;
-  setMatchStatus(status);
+  setMatchStatus(status, statusArg);
 }
 
 window.addEventListener('online', flushMatchQueue);
 
-function teamCardHtml(t) {
-  var side = gMatch.whiteSide === null ? null : (t == 0 ? gMatch.whiteSide : otherSide(gMatch.whiteSide));
+function teamCardHtml(team) {
+  var side = gMatch.whiteSide === null ? null : (team == 0 ? gMatch.whiteSide : otherSide(gMatch.whiteSide));
   var s = gMatch.selected;
   return `
-    <div class="teamCard ${TEAMS[t]}">
-      <h3>${t == 0 ? 'bieli' : 'cierni'}</h3>
+    <div class="teamCard ${TEAMS[team]}">
+      <h3>${team == 0 ? t('white') : t('black')}</h3>
       <div class="sideButtons">
-        ${SIDES.map(x => `<button class="${x == side ? 'selected' : ''}" onclick="setSide(${t}, '${x}')">${x}</button>`).join('')}
+        ${SIDES.map(x => `<button class="${x == side ? 'selected' : ''}" onclick="setSide(${team}, '${x}')">${t(x)}</button>`).join('')}
       </div>
       <ul>
-        ${gMatch[TEAMS[t]].map((name, i) => `<li class="${s && s.t == t && s.i == i ? 'selected' : ''}" onclick="tapPlayer(${t}, ${i})">${name}</li>`).join('')}
+        ${gMatch[TEAMS[team]].map((name, i) => `<li class="${s && s.t == team && s.i == i ? 'selected' : ''}" onclick="tapPlayer(${team}, ${i})">${name}</li>`).join('')}
       </ul>
       <div class="scoreGrid">
-        ${[...Array(MAX_GOALS + 1).keys()].map(n => `<button class="${gMatch.goals[t] === n ? 'selected' : ''}" onclick="setGoals(${t}, ${n})">${n}</button>`).join('')}
+        ${[...Array(MAX_GOALS + 1).keys()].map(n => `<button class="${gMatch.goals[team] === n ? 'selected' : ''}" onclick="setGoals(${team}, ${n})">${n}</button>`).join('')}
       </div>
     </div>`;
 }
@@ -676,29 +807,29 @@ function renderMatch() {
   if (!gMatch) {
     dateInput.style.visibility = 'hidden';
     title.innerText = '';
-    content.innerHTML = '<p>najprv vytvor timy</p>';
+    content.innerHTML = `<p>${t('createTeamsFirst')}</p>`;
     return;
   }
   dateInput.style.visibility = 'visible';
   dateInput.value = gMatch.date;
-  title.innerText = gMatch.done ? '' : `zapas ${gMatch.no}`;
+  title.innerText = gMatch.done ? '' : t('match', gMatch.no);
   var html = '';
   if (gMatch.saved.length > 0) {
     html += `<ul id="savedMatches">${gMatch.saved.map((m, i) => `
       <li onclick="editMatch(${i})">
         ${gMatchQueue.some(x => sameMatch(x, m)) ? '⏳' : '✓'}
-        zapas ${m.zapas}: bieli ${m.goly_bieli}:${m.goly_cierni} cierni (bieli ${m.bieli_strana})
+        ${t('savedMatch', m, t(m.bieli_strana))}
       </li>`).join('')}</ul>`;
   }
   if (gMatch.done) {
-    html += `<button class="wide" onclick="addMatch()">+ zapas ${gMatch.no}</button>`;
+    html += `<button class="wide" onclick="addMatch()">+ ${t('match', gMatch.no)}</button>`;
   } else {
     html += `<div id="matchTeams">${teamCardHtml(0)}${teamCardHtml(1)}</div>`;
     if (gMatch.selected) {
       var name = gMatch[TEAMS[gMatch.selected.t]][gMatch.selected.i];
       html += `
         <div id="replaceDiv">
-          ${name}: tukni na hraca z druheho timu (vymena), alebo nahrad za
+          ${t('replaceHint', name)}
           <select onchange="replacePlayer(this.value)">
             <option value="">...</option>
             ${benchPlayers().map((x, i) => `<option value="${i}">${x}</option>`).join('')}
@@ -706,10 +837,10 @@ function renderMatch() {
         </div>`;
     }
     var overwrite = gMatch.saved.some(x => x.zapas == gMatch.no);
-    html += `<button class="wide" onclick="saveMatch()" ${isMatchComplete() ? '' : 'disabled'}>${overwrite ? 'prepisat' : 'ulozit'} zapas ${gMatch.no}</button>`;
+    html += `<button class="wide" onclick="saveMatch()" ${isMatchComplete() ? '' : 'disabled'}>${t(overwrite ? 'overwriteMatch' : 'saveMatch', gMatch.no)}</button>`;
   }
   if (gMatchStatus || gMatchQueue.length > 0) {
-    html += `<p id="matchStatus" onclick="flushMatchQueue()">${gMatchStatus}${gMatchQueue.length > 0 && !gMatchSending ? ` (neodoslane: ${gMatchQueue.length}${matchesUnlocked() ? ', tukni pre odoslanie' : ''})` : ''}</p>`;
+    html += `<p id="matchStatus" onclick="flushMatchQueue()">${matchStatusText()}${gMatchQueue.length > 0 && !gMatchSending ? ` (${t('unsent', gMatchQueue.length)}${matchesUnlocked() ? `, ${t('tapToSend')}` : ''})` : ''}</p>`;
   }
   content.innerHTML = html;
 }

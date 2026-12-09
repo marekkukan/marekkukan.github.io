@@ -38,7 +38,9 @@
     <option value="2015">2014/<wbr>15</option>
     <option value="2014">2013/<wbr>14</option>
   </select>
-  <button></button>
+  <button id="langButton" onclick="toggleLang()" title="slovensky / english">
+    <span data-lang="sk"><img src="flag-sk.svg" alt="">sk</span><span data-lang="en"><img src="flag-gb.svg" alt="">en</span>
+  </button>
   <button onclick="popup('changelogDiv')"></button>
 </div>
 
@@ -56,39 +58,39 @@
   <div id="myApp">
     <div id="myAppLeft">
       <div id="filterDiv">
-        <h4>vyber hracov:</h4>
-        <label><input id="filterAll"         type="radio" name="radioFilter" oninput="setFilter(this.id)">vsetkych</label><br>
-        <label><input id="filterQualified"   type="radio" name="radioFilter" oninput="setFilter(this.id)">co maju 6+ zapasov</label><br>
-        <label><input id="filterRegulars"    type="radio" name="radioFilter" oninput="setFilter(this.id)" checked>stalych</label><br>
-        <label><input id="filterSubstitutes" type="radio" name="radioFilter" oninput="setFilter(this.id)">nahradnikov</label><br>
-        <label><input id="filterSprinters"   type="radio" name="radioFilter" oninput="setFilter(this.id)">behacov</label><br>
-        <label><input id="filterThisWeek"    type="radio" name="radioFilter" oninput="setFilter(this.id)">co pridu tento tyzden</label><br>
+        <h4 data-i18n="selectPlayers">vyber hracov:</h4>
+        <label><input id="filterAll"         type="radio" name="radioFilter" oninput="setFilter(this.id)"><span data-i18n="filterAll">vsetkych</span></label><br>
+        <label><input id="filterQualified"   type="radio" name="radioFilter" oninput="setFilter(this.id)"><span data-i18n="filterQualified">co maju 6+ zapasov</span></label><br>
+        <label><input id="filterRegulars"    type="radio" name="radioFilter" oninput="setFilter(this.id)" checked><span data-i18n="filterRegulars">stalych</span></label><br>
+        <label><input id="filterSubstitutes" type="radio" name="radioFilter" oninput="setFilter(this.id)"><span data-i18n="filterSubstitutes">nahradnikov</span></label><br>
+        <label><input id="filterSprinters"   type="radio" name="radioFilter" oninput="setFilter(this.id)"><span data-i18n="filterSprinters">behacov</span></label><br>
+        <label><input id="filterThisWeek"    type="radio" name="radioFilter" oninput="setFilter(this.id)"><span data-i18n="filterThisWeek">co pridu tento tyzden</span></label><br>
       </div>
       <div id="playersDiv">
-        <h4>zoznam hracov: (vybratych: <span id="checkedPlayersNumber"></span>)</h4>
+        <h4><span data-i18n="playersList">zoznam hracov: (vybratych:</span> <span id="checkedPlayersNumber"></span>)</h4>
         <ul id="playersList"></ul>
       </div>
     </div>
     <div id="myAppMid">
       <div id="priorityDiv">
-        <h4>kriterium:</h4>
-        <label><input id="priority1" type="radio" name="radioPriority" oninput="setInput('priority', this.id)">zapasove body</label><br>
-        <label><input id="priority2" type="radio" name="radioPriority" oninput="setInput('priority', this.id)">kanadske body</label><br>
-        <label><input id="priority3" type="radio" name="radioPriority" oninput="setInput('priority', this.id)" checked>oboje</label><br>
+        <h4 data-i18n="criterion">kriterium:</h4>
+        <label><input id="priority1" type="radio" name="radioPriority" oninput="setInput('priority', this.id)"><span data-i18n="matchPoints">zapasove body</span></label><br>
+        <label><input id="priority2" type="radio" name="radioPriority" oninput="setInput('priority', this.id)"><span data-i18n="canadianPoints">kanadske body</span></label><br>
+        <label><input id="priority3" type="radio" name="radioPriority" oninput="setInput('priority', this.id)" checked><span data-i18n="both">oboje</span></label><br>
       </div>
     </div>
     <div id="myAppRight">
       <div id="weightsDiv">
-        <h4>vahy:</h4>
-        <label><input id="weights2" type="radio" name="radioWeights" oninput="setInput('weights', this.id); renderPlot();">linearne</label><br>
-        <label><input id="weights3" type="radio" name="radioWeights" oninput="setInput('weights', this.id); renderPlot();" checked>logaritmicke</label><br>
-        <label><input id="weights1" type="radio" name="radioWeights" oninput="setInput('weights', this.id); renderPlot();">ziadne</label><br>
+        <h4 data-i18n="weights">vahy:</h4>
+        <label><input id="weights2" type="radio" name="radioWeights" oninput="setInput('weights', this.id); renderPlot();"><span data-i18n="weightsLinear">linearne</span></label><br>
+        <label><input id="weights3" type="radio" name="radioWeights" oninput="setInput('weights', this.id); renderPlot();" checked><span data-i18n="weightsLog">logaritmicke</span></label><br>
+        <label><input id="weights1" type="radio" name="radioWeights" oninput="setInput('weights', this.id); renderPlot();"><span data-i18n="weightsNone">ziadne</span></label><br>
       </div>
     </div>
     <div id="myAppBottom">
-      <label><input id="evenSubstitutes" type="checkbox" oninput="setInput(this.id, this.checked)" checked>podel rovnomerne nahradnikov</label><br><br>
-      <label><input id="evenSprinters" type="checkbox" oninput="setInput(this.id, this.checked)" checked>podel rovnomerne behacov</label><br><br>
-      <button id="createOptimalTeamsButton" disabled onclick="createOptimalTeams()">vytvor optimalne timy</button>
+      <label><input id="evenSubstitutes" type="checkbox" oninput="setInput(this.id, this.checked)" checked><span data-i18n="evenSubstitutes">podel rovnomerne nahradnikov</span></label><br><br>
+      <label><input id="evenSprinters" type="checkbox" oninput="setInput(this.id, this.checked)" checked><span data-i18n="evenSprinters">podel rovnomerne behacov</span></label><br><br>
+      <button id="createOptimalTeamsButton" disabled onclick="createOptimalTeams()" data-i18n="createTeams">vytvor optimalne timy</button>
       <div id="teamsDiv" style="display: none;" onclick="showNextResult()">
         <table id="teamsTable"></table>
       </div>
@@ -111,6 +113,7 @@
     <h4>v1.11.0 [2026-12-09]</h4>
     <ul>
       <li>added season 2026/27</li>
+      <li>added Slovak/English language switch</li>
     </ul>
     <h4>v1.10.0 [2026-12-07]</h4>
     <ul>
