@@ -16,13 +16,14 @@
 
 <!-- <script src="../snow.js"></script> -->
 
-<div id="versionDiv" style="position: fixed; top: 1vmin; right: 1vmin; font: 2vmin monospace;">v1.10.0</div>
+<div id="versionDiv" style="position: fixed; top: 1vmin; right: 1vmin; font: 2vmin monospace;">v1.11.0</div>
 
 <div id="menuDiv">
   <button onclick="location.reload()">⟳</button>
   <button id="matchMenuButton" onclick="matchMenuClick()"></button>
   <select id="seasonSelect" onchange="displayGraph(this.value)">
     <option value="2021+" selected>2021+</option>
+    <option value="2027">2026/<wbr>27</option>
     <option value="2026">2025/<wbr>26</option>
     <option value="2025">2024/<wbr>25</option>
     <option value="2024">2023/<wbr>24</option>
@@ -107,6 +108,10 @@
 <div id="popupContainer" style="display: none;">
   <div id="changelogDiv" style="display: none;" onclick="toggleMaximized(this, event);" class="log">
     <h1 onclick="this.parentElement.style.display='none'; document.getElementById('debuglogDiv').style.display='block';">changelog</h1>
+    <h4>v1.11.0 [2026-12-09]</h4>
+    <ul>
+      <li>added season 2026/27</li>
+    </ul>
     <h4>v1.10.0 [2026-12-07]</h4>
     <ul>
       <li>added support for recording match data</li>
