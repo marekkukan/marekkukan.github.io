@@ -100,9 +100,8 @@
 
 <div id="matchDiv" style="display: none;">
   <div id="matchHeader">
-    <button onclick="closeMatch()">✕</button>
     <input id="matchDate" type="date" onchange="setMatchDate(this.value)">
-    <span id="matchTitle"></span>
+    <button id="matchClose" onclick="closeMatch()">✕</button>
   </div>
   <div id="matchContent"></div>
 </div>
@@ -114,6 +113,7 @@
     <ul>
       <li>added season 2026/27</li>
       <li>added Slovak/English language switch</li>
+      <li>added support for recording goals and assists</li>
     </ul>
     <h4>v1.10.0 [2026-12-07]</h4>
     <ul>

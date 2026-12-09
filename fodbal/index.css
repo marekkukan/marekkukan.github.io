@@ -235,16 +235,23 @@ input[type=radio] {
   gap: 3vmin;
   margin-bottom: 2vmin;
 }
-#matchTitle {
-  font-weight: bold;
+#matchClose {
+  margin-left: auto;
 }
-#savedMatches {
-  list-style-type: none;
+#matchTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1vmin;
   margin-bottom: 2vmin;
+}
+#matchDiv #matchTabs button {
+  padding: 1.5vmin 2vmin;
+  border: 1px solid grey;
   background-color: #eeeeee;
 }
-#savedMatches li {
-  padding: 1.5vmin;
+#matchDiv #matchTabs button.selected {
+  background-color: #ffdd33;
+  font-weight: bold;
 }
 #matchTeams {
   display: flex;
@@ -279,13 +286,16 @@ input[type=radio] {
   gap: 1vmin;
   margin-top: 1.5vmin;
 }
-.teamCard .scoreGrid {
+.teamCard .scoreStepper {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1vmin;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 2vmin;
 }
-@media (orientation: landscape) {
-  .teamCard .scoreGrid {grid-template-columns: repeat(8, 1fr);}
+.teamCard .scoreStepper b {
+  min-width: 2em;
+  text-align: center;
+  font-size: 7vmin;
 }
 #matchDiv .teamCard button {
   padding: 2.5vmin 0;
@@ -293,8 +303,10 @@ input[type=radio] {
   background-color: #dddddd;
   color: black;
 }
-#matchDiv .teamCard .scoreGrid button {
+#matchDiv .teamCard .scoreStepper button {
   font-weight: bold;
+  font-size: 6vmin;
+  padding: 1.5vmin 0;
 }
 #matchDiv .teamCard.black button {
   background-color: #555555;
@@ -313,6 +325,58 @@ input[type=radio] {
   padding: 3vmin;
   font-weight: bold;
 }
-#matchStatus {
+.matchStatus {
   margin-top: 2vmin;
+}
+/* jedna mriezka pre cely zoznam, aby nadpisy sedeli nad stlpcami */
+#pointsList {
+  list-style-type: none;
+  background-color: white;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 1vmin 2vmin;
+  padding: 1vmin 1.5vmin;
+}
+#pointsList li {
+  display: contents;
+}
+#pointsList .header span, #pointsList .total span {
+  text-align: center;
+  font-weight: bold;
+}
+#pointsList .total span {
+  border-top: 1px solid grey;
+  padding-top: 1vmin;
+}
+#pointsList .total span:first-child {
+  text-align: left;
+}
+#pointsList .total span:last-child {
+  border-top: none;
+}
+#pointsList .name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#pointsList .stepper b {
+  display: inline-block;
+  width: 2em;
+  text-align: center;
+}
+#matchDiv #pointsList button.lock {
+  padding: 1vmin;
+  border: 1px solid transparent;
+  border-radius: 1vmin;
+  background: none;
+  opacity: 0.35;
+}
+#matchDiv #pointsList li.locked button.lock {
+  opacity: 1;
+  background-color: #ffdd33;
+  border-color: grey;
+}
+#pointsList li.locked .name, #pointsList li.locked .stepper b {
+  color: grey;
 }
